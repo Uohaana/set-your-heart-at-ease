@@ -56,3 +56,6 @@ you can see the web site on <a href ="uu1nashat.pythonanywhere.com"> uu1nashat.p
 
 ### found a bug ?
 if you find a bug , you can contact me on <a href ="yohananashaat@gmail.com">yohananashaat@gmail.com</a>
+
+### NOTE
+in the website the code is 1111
