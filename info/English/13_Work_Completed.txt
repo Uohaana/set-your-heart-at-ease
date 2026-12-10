@@ -1,0 +1,4 @@
+Item 13 — Work Completed / Experiments / Designs
+
+Answer:
+I built a prototype consisting of two wristbands: a transmitter and a receiver.

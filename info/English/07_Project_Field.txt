@@ -1,0 +1,6 @@
+Item 07 — Project Field
+
+Status: Not specified in the text. The form displays the available option but does not indicate whether it was selected.
+
+Option shown in the form:
+- Embedded Systems (EBED)

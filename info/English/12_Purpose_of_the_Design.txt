@@ -1,0 +1,3 @@
+Item 12 — Research Hypothesis / Purpose of the Design
+
+The purpose of this design is to help people check on their injured loved ones or those who are unable to move, even when they are far away. This is done by displaying the patient's vital signs on the wristband or on a website.

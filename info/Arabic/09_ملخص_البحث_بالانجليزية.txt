@@ -1,0 +1,7 @@
+﻿البند 09 — ملخص البحث باللغه الانجليزية
+
+الحالة: تمت الإجابة
+
+
+النص الأصلي (الإنجليزية):
+This is a wearable wristband that measures heart rate and other vital signs (acting as a transmitter) and sends this data to another nearby wristband (the receiver). The transmitting wristband also relays heart rate information to a server, allowing anyone to check on their loved ones—such as those who are injured or have limited mobility—from anywhere and at any time.

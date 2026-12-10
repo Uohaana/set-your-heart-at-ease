@@ -1,0 +1,5 @@
+Item 09 — Research Summary in English
+
+Status: Answer provided
+
+This is a wearable wristband that measures heart rate and other vital signs. It acts as a transmitter and sends this data to another nearby wristband, which acts as a receiver. The transmitting wristband also sends the heart-rate data to a server, allowing people to check on their loved ones—including those who are injured or have limited mobility—from anywhere and at any time.

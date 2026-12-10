@@ -1,0 +1,5 @@
+RESEARCH SUMMARY (ABSTRACT)
+Project: Set your heart at ease
+
+A wearable wristband (the transmitter) measures heart rate and other vital signs and sends them wirelessly to another nearby wristband (the receiver). The receiver displays the heart rate and triggers an alert if it goes outside a specified range. After building a working prototype for both wristbands, the next phase involves sending the data to a server so family members can check on the patient from anywhere at any time.
+This server forwards the vital signs to a website for display and also provides an AI assistant. The AI determines the optimal maximum and minimum beats per minute (BPM) without triggering false alarms, helping customize treatment and diagnosis for each patient. Additionally, the AI model displays health information, guidelines, and preliminary diagnoses on the transmitter device, the receiver, and the website. Finally, the transmitter may include a SIM card slot to provide standalone internet connectivity, making it possible to send and receive information even without a smartphone or external internet source.

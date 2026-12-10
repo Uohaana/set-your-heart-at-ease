@@ -1,0 +1,4 @@
+Item 14 — Future Plans Related to the Project / Design
+
+Answer:
+Develop a dedicated application or website for the wristband and add a SIM card slot so that the device can have a built-in internet connection.
