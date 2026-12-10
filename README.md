@@ -45,11 +45,11 @@ You can try my orject by building it yourself woth these diagrams:
 ### codes 
 You can also program it throught These codes:
 
-<button> <a href ="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/sender%20c3%20super%20mini/main_sender_C3_super_mini.cpp"> sender code</a></button>
-
-<button> <a href ="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/reciver%20c3%20auper%20mini/main.cpp"> receiver code</a></button>
-
-<button> <a href ="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/the%20web%20app/flask_app.py"> python site flask </a></button> 
+<a href ="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/sender%20c3%20super%20mini/main_sender_C3_super_mini.cpp"> sender code</a>
+and 
+<a href ="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/reciver%20c3%20auper%20mini/main.cpp"> receiver code</a></button>
+and
+<a href ="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/the%20web%20app/flask_app.py"> python site flask </a></button> 
 
 ### the website
 you can see the web site on <a href ="uu1nashat.pythonanywhere.com"> uu1nashat.pythonanywhere.com</a>
