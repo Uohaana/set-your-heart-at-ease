@@ -9,7 +9,7 @@ and esp32c3super mini for half an hour
 
 ##27/11/2026
 I researd how to connect all the parts:
-                        - 2*esp32 c3 super mini.
+ - 2*esp32 c3 super mini.
                         - 2*oled display 0.96 inch.
                         - max30102 sensor.
                         - 2*pref board (mini).
