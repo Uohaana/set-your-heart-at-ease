@@ -57,7 +57,10 @@ You can also program the device using these code files:
 You can view the website at [uu1nashat.pythonanywhere.com](https://uu1nashat.pythonanywhere.com).
 
 ### a video ?
-You can see a video of the two devices and the site working in here [![Watch the video](github.com/Uohaana/set-your-heart-at-ease/blob/main/video.mp4)](github.com/Uohaana/set-your-heart-at-ease/blob/main/video.mp4)
+You can see a video of the two devices and the site working in here <video width="640" height="360" controls><source src="github.com/Uohaana/set-your-heart-at-ease/blob/main/video.mp4" type="video/mp4">
+  Your browser does not support the video tag.
+</video>
+
 
 ### Found a bug?
 If you find a bug, contact me at [yohananashaat@gmail.com](mailto:yohananashaat@gmail.com).
