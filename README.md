@@ -1,61 +1,63 @@
-# Set your heart at ease
+# Set Your Heart at Ease
 
+## What is this project?
+This project was created for a competition. The project name is **"Set Your Heart at Ease"** or **"طمئن قلبك"** in Arabic.
 
-## What is this project ?
-This a project i made for a competion, the project name is "set you heart at ease" or "طمئن قلبك " in arabic.
-this is a hardware project that takes vital info from the user (sender) and shows it in three ways.
+It is a hardware project that collects vital information from a user (sender) and presents it in three ways.
 
-## How it works ?
-The device  takes vital info from the user (sender) and shows it in three ways:
-    -shows it on the sender screen.
-    -send these info to a receiver device to show it on its screen.
-    -send these info to a server which upload these info to a website to show these info to the user.
+## How does it work?
+The device collects vital information from the user (sender) and displays it in three ways:
 
-<img width="960" height="720" alt="hero preview" src="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/pics/poster/how-it-works.png" />
+- Shows the information on the sender's screen.
+- Sends the information to a receiver device, which displays it on its screen.
+- Sends the information to a server, which uploads it to a website for the user to view.
 
-## How did i make this project ?
-### In hardware:
-  I used some hardware parts like:
-                        -2*esp32 c3 super mini.
-                        -2*oled display 0.96 inch.
-                        -max30102 sensor.
-                        -2*pref board (mini).
-                        -2*2 push button  ( 2 pins).
-                        -2*passive buzzer.
-                        -2*red led.
-                        -2*ressitors (100 ohms).
+<img width="960" height="720" alt="How it works" src="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/pics/poster/how-it-works.png" />
 
-### In software , code , libaries:
-  I used :
-        - platformio for coding
-        - the esp-now library
-        - the max 3010x library
-        - python flask for the website
-        - pythonanywhere.com for the hosting the site
+## How did I make this project?
 
-## how to try this project ?
-You can try my orject by building it yourself woth these diagrams:
+### Hardware
+I used the following hardware parts:
 
-### The sender diagram:
-<img width="960" height="720" alt="hero preview" src="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/sender%20c3%20super%20mini/diagram_sender_c3.png" />
+- 2 × ESP32-C3 Super Mini boards
+- 2 × 0.96-inch OLED displays
+- 1 × MAX30102 sensor
+- 2 × small perf boards
+- 2 × 2-pin push buttons
+- 2 × passive buzzers
+- 2 × red LEDs
+- 2 × 100-ohm resistors
 
-### The reciver diagram:
-<img width="960" height="720" alt="hero preview" src="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/reciver%20c3%20auper%20mini/diagram_receiver_c3.png" />
+### Software, code, and libraries
+I used:
 
-### codes 
-You can also program it throught These codes:
+- PlatformIO for coding
+- The ESP-NOW library
+- The MAX3010x library
+- Python Flask for the website
+- PythonAnywhere for website hosting
 
-<a href ="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/sender%20c3%20super%20mini/main_sender_C3_super_mini.cpp"> sender code</a>
-and 
-<a href ="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/reciver%20c3%20auper%20mini/main.cpp"> receiver code</a></button>
-and
-<a href ="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/the%20web%20app/flask_app.py"> python site flask </a></button> 
+## How can I try this project?
+You can try it by building it yourself using these diagrams:
 
-### the website
-you can see the web site on <a href ="uu1nashat.pythonanywhere.com"> uu1nashat.pythonanywhere.com</a>
+### Sender diagram
+<img width="960" height="720" alt="Sender diagram" src="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/sender%20c3%20super%20mini/diagram_sender_c3.png" />
 
-### found a bug ?
-if you find a bug , you can contact me on <a href ="yohananashaat@gmail.com">yohananashaat@gmail.com</a>
+### Receiver diagram
+<img width="960" height="720" alt="Receiver diagram" src="https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/reciver%20c3%20auper%20mini/diagram_receiver_c3.png" />
 
-### NOTE
-in the website the code is 1111
+### Code
+You can also program the device using these code files:
+
+- [Sender code](https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/sender%20c3%20super%20mini/main_sender_C3_super_mini.cpp)
+- [Receiver code](https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/reciver%20c3%20auper%20mini/main.cpp)
+- [Python Flask website](https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/the%20web%20app/flask_app.py)
+
+### Website
+You can view the website at [uu1nashat.pythonanywhere.com](https://uu1nashat.pythonanywhere.com).
+
+### Found a bug?
+If you find a bug, contact me at [yohananashaat@gmail.com](mailto:yohananashaat@gmail.com).
+
+### Note
+The website code is `1111`.
