@@ -56,8 +56,10 @@ You can also program the device using these code files:
 ### Website
 You can view the website at [uu1nashat.pythonanywhere.com](https://uu1nashat.pythonanywhere.com).
 
+### a video ?
+You can see a video of the two devices and the site working in here [the video](https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/sender%20c3%20super%20mini/main_sender_C3_super_mini.cpp)
 ### Found a bug?
 If you find a bug, contact me at [yohananashaat@gmail.com](mailto:yohananashaat@gmail.com).
 
 ### Note
-The website code is `1111`.
+The website code is `1111` and also in the sender and the receiver code the wifi is uu and the password is 12345678 you nead to change it if you want it to work with your own wifi.
