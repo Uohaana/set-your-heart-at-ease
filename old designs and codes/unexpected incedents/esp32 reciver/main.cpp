@@ -1,26 +1,26 @@
 /*
   Heart rate bracelet - receiver side
-  Board: ESP32 DevKit (ESP32-WROOM), 16x2 LCD with I2C adapter, 2 buttons, red LED, buzzer
+  Board: ESP32 DevKit (ESP32-WROOM), SSD1306 OLED 128x64 (I2C), 2 buttons, red LED, buzzer
 
   What it does:
    - listens for the sender bracelet over ESP-NOW and answers it, so the sender knows
      the receiver is there
-   - top line of the LCD: the heart rate the sender measures
-   - bottom line: min/max, average, or link status (change with the page button)
-   - if the BPM is under 55 or over 120: red LED, beeping buzzer and flashing backlight
+   - the OLED shows the heart rate the sender measures (big number)
+   - the lower part shows min/max, average, link status or the heart rhythm (change with the page button)
+   - if the BPM is under 55 or over 120: red LED, beeping buzzer and the screen flashes (inverts)
    - also joins the WiFi called "uu" (the same one as the sender), so both bracelets
      are on the same radio channel and ESP-NOW works
    - power button: press once = off, press again = on
 
   Wiring:
-   LCD (I2C adapter): GND = GND, VCC = 3V3, SDA = GPIO21, SCL = GPIO22
+   OLED SSD1306: GND = GND, VDD/VCC = 3V3, SDA = GPIO21, SCK/SCL = GPIO22
    Power button = GPIO5 to GND
    Page button  = GPIO12 to GND
-   Passive buzzer + = GPIO25, - = GND
+   Passive buzzer + = GPIO13, - = GND
    Red LED + = GPIO26, LED - -> resistor -> GND
      (NOT GPIO34: that pin can only read, it cannot drive an LED)
 
-  Libraries: LiquidCrystal_I2C
+  Libraries: Adafruit GFX, Adafruit SSD1306
   PlatformIO board: esp32dev
 
   Note: this is a school project sensor, the values are NOT medical measurements.
@@ -33,14 +33,15 @@
 #include <esp_wifi.h>
 #include <esp_sleep.h>
 #include <driver/gpio.h>
-#include <LiquidCrystal_I2C.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
 
 // pins
 #define PIN_SDA 21
 #define PIN_SCL 22
 #define PIN_BTN 5   // power button
 #define PIN_PAGE 12 // page button
-#define PIN_BUZZER 25
+#define PIN_BUZZER 13
 #define PIN_LED_R 26
 
 // alert settings (same as the sender)
@@ -52,7 +53,7 @@
 
 #define LINK_TIMEOUT_MS 4000 // no packet for 4 s = sender is gone
 #define DEBOUNCE_MS 40       // button must be held this long to count as a press
-#define NUM_PAGES 3          // 0 min/max, 1 average, 2 link status
+#define NUM_PAGES 4          // 0 min/max, 1 average, 2 link status, 3 rhythm
 
 // wifi (same as the sender)
 const char *WIFI_SSID = "uu";
@@ -74,9 +75,11 @@ typedef struct __attribute__((packed))
   uint8_t bpm;
   uint8_t valid; // 1 = finger is on the sensor and the BPM is real
   uint8_t seq;
+  uint8_t rhythm; // 0 = not known, 1 = regular, 2 = irregular
 } Packet;
 
-LiquidCrystal_I2C *lcd = nullptr; // created in setup(), after we find its address
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+bool oledOk = false;
 
 // wifi state
 bool wifiOk = false;
@@ -91,6 +94,7 @@ volatile bool ackPending = false;
 volatile uint32_t lastRx = 0;
 volatile uint8_t rxBpm = 0;
 volatile bool rxValid = false;
+volatile uint8_t rxRhythm = 0;
 
 uint8_t seqNo = 0;
 uint8_t channel = 1;
@@ -106,35 +110,32 @@ bool linked()
 }
 
 // =====================================================
-//  LCD
+//  OLED
 // =====================================================
-// most I2C adapters use address 0x27, some use 0x3F
-uint8_t findLcd()
+// most SSD1306 modules use address 0x3C, some use 0x3D
+uint8_t findOled()
 {
-  const uint8_t addresses[] = {0x27, 0x3F};
+  const uint8_t addresses[] = {0x3C, 0x3D};
   for (uint8_t a : addresses)
   {
     Wire.beginTransmission(a);
     if (Wire.endTransmission() == 0)
       return a;
   }
-  Serial.println("LCD not found, check SDA / SCL / VCC / GND");
-  return 0x27;
-}
-
-// write one line, padded to 16 characters (no clear(), so no flicker)
-void lcdLine(uint8_t row, const char *text)
-{
-  char buf[17];
-  snprintf(buf, sizeof(buf), "%-16.16s", text);
-  lcd->setCursor(0, row);
-  lcd->print(buf);
+  Serial.println("OLED not found, check SDA / SCL / VCC / GND");
+  return 0x3C;
 }
 
 void showMsg(const char *a, const char *b = "")
 {
-  lcdLine(0, a);
-  lcdLine(1, b);
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 0);
+  display.println(a);
+  display.setCursor(0, 20);
+  display.println(b);
+  display.display();
 }
 
 // =====================================================
@@ -210,10 +211,12 @@ static void handleRx(const uint8_t *mac, const uint8_t *data, int len)
   {
     rxBpm = p->bpm;
     rxValid = (p->valid && p->bpm > 0);
+    rxRhythm = rxValid ? p->rhythm : 0;
   }
   else
   {
     rxValid = false; // the sender is still searching for us
+    rxRhythm = 0;
   }
 
   ackPending = true; // loop() answers (sending from inside the callback is not safe)
@@ -242,7 +245,7 @@ void linkService()
     memcpy(mac, senderMac, 6);
     if (addPeer(mac))
     {
-      Packet p = {MAGIC, PKT_ACK, 0, 0, seqNo++};
+      Packet p = {MAGIC, PKT_ACK, 0, 0, seqNo++, 0};
       esp_now_send(mac, (uint8_t *)&p, sizeof(p));
     }
   }
@@ -369,51 +372,109 @@ void alertService()
 // =====================================================
 void drawScreen()
 {
-  // the backlight flashes while the alert is on
-  static bool lightOn = true;
-  bool wantLight = !(alertOn && (millis() / 500) % 2 == 0);
-  if (wantLight != lightOn)
+  // the screen flashes (inverts) while the alert is on
+  static bool inverted = false;
+  bool wantInv = alertOn && (millis() / 500) % 2 == 0;
+  if (wantInv != inverted)
   {
-    if (wantLight)
-      lcd->backlight();
-    else
-      lcd->noBacklight();
-    lightOn = wantLight;
+    display.invertDisplay(wantInv);
+    inverted = wantInv;
   }
 
-  char top[24];
-  char bottom[24];
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
 
-  // top line: the heart rate
+  // status line
+  display.setTextSize(1);
+  display.setCursor(0, 0);
+  display.print(linked() ? "TX:OK" : "TX:--");
+  display.setCursor(42, 0);
+  display.print(wifiOk ? "WiFi:OK" : "WiFi:--");
+  char pg[8];
+  snprintf(pg, sizeof(pg), "%d/%d", page + 1, NUM_PAGES);
+  display.setCursor(104, 0);
+  display.print(pg);
+
+  // heart rate
   if (!linked())
-    snprintf(top, sizeof(top), "Looking sender..");
+  {
+    display.setCursor(0, 13);
+    display.print("Looking for sender");
+  }
   else if (!rxValid)
-    snprintf(top, sizeof(top), "Waiting finger");
-  else if (alertOn)
-    snprintf(top, sizeof(top), "%s %d BPM", rxBpm < BPM_LOW ? "LOW!" : "HIGH!", (int)rxBpm);
+  {
+    display.setCursor(0, 13);
+    display.print("Waiting for finger");
+  }
   else
-    snprintf(top, sizeof(top), "Heart: %d BPM", (int)rxBpm);
+  {
+    display.setTextSize(3);
+    display.setCursor(0, 11);
+    display.print((int)rxBpm);
+    display.setTextSize(2);
+    display.setCursor(60, 17);
+    display.print("BPM");
+    if (alertOn)
+    {
+      display.setTextSize(1);
+      display.setCursor(100, 24);
+      display.print(rxBpm < BPM_LOW ? "LOW" : "HIGH");
+    }
+  }
 
-  // bottom line: chosen with the page button
+  display.drawFastHLine(0, 37, 128, SSD1306_WHITE);
+
+  // lower part: chosen with the page button
+  char l1[24] = "";
+  char l2[24] = "";
   if (page == 2)
   {
-    snprintf(bottom, sizeof(bottom), "TX:%s WiFi:%s", linked() ? "OK" : "--", wifiOk ? "OK" : "--");
+    snprintf(l1, sizeof(l1), "Sender link: %s", linked() ? "OK" : "--");
+    if (wifiOk)
+      snprintf(l2, sizeof(l2), "WiFi OK  channel %d", (int)WiFi.channel());
+    else
+      snprintf(l2, sizeof(l2), "WiFi: --");
+  }
+  else if (page == 3)
+  {
+    // handled below (big text)
   }
   else if (statCount == 0)
   {
-    snprintf(bottom, sizeof(bottom), "no data yet");
+    snprintf(l1, sizeof(l1), "no data yet");
   }
   else if (page == 0)
   {
-    snprintf(bottom, sizeof(bottom), "min %d max %d", statMin, statMax);
+    snprintf(l1, sizeof(l1), "Min: %d", statMin);
+    snprintf(l2, sizeof(l2), "Max: %d", statMax);
   }
   else
   {
-    snprintf(bottom, sizeof(bottom), "avg %d  %us", (int)(statSum / statCount), (unsigned)statCount);
+    snprintf(l1, sizeof(l1), "Average: %d", (int)(statSum / statCount));
+    snprintf(l2, sizeof(l2), "Time: %us", (unsigned)statCount);
   }
 
-  lcdLine(0, top);
-  lcdLine(1, bottom);
+  if (page == 3)
+  {
+    const char *r = "Rhythm --";
+    if (linked() && rxValid && rxRhythm == 1)
+      r = "Regular";
+    else if (linked() && rxValid && rxRhythm == 2)
+      r = "Irregular";
+    display.setTextSize(2);
+    display.setCursor(0, 44);
+    display.print(r);
+  }
+  else
+  {
+    display.setTextSize(1);
+    display.setCursor(0, 42);
+    display.print(l1);
+    display.setCursor(0, 54);
+    display.print(l2);
+  }
+
+  display.display();
 }
 
 // =====================================================
@@ -475,14 +536,14 @@ void powerOff()
   buzzerSet(false);
   digitalWrite(PIN_LED_R, LOW);
 
-  lcd->backlight(); // an alert flash may have left it dark
+  display.invertDisplay(false); // an alert flash may have left it inverted
   showMsg("Turning off...", "click to turn on");
   delay(600);
   waitRelease(); // if still held, it would wake up right away
 
-  lcd->clear();
-  lcd->noDisplay();
-  lcd->noBacklight();
+  display.clearDisplay();
+  display.display();
+  display.ssd1306_command(SSD1306_DISPLAYOFF);
 
   esp_now_deinit();
   WiFi.disconnect(true);
@@ -535,9 +596,10 @@ void setup()
   digitalWrite(PIN_BUZZER, LOW);
 
   Wire.begin(PIN_SDA, PIN_SCL);
-  lcd = new LiquidCrystal_I2C(findLcd(), 16, 2);
-  lcd->init();
-  lcd->backlight();
+  Wire.setClock(400000);
+  oledOk = display.begin(SSD1306_SWITCHCAPVCC, findOled());
+  if (!oledOk)
+    Serial.println("OLED init failed");
   showMsg("Receiver", "starting...");
 
   // WiFi (wait up to 8 s)
