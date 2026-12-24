@@ -20,8 +20,8 @@ I researd how to connect all the parts:
 and how to work with these parts for 6 hour
 
 ## 2/12/2026
-I made the code wirh c++ in arduino framework 
+I made the code wirh c++ in arduino framework for 2.5 hours
 
 ## 4/12/2026
-then i worked to make the python flask site 
+then i worked to make the python flask site 1.5 hours
 
