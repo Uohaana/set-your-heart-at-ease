@@ -1,175 +1,184 @@
 /*
-  Combined hardware test - receiver bracelet
-  Board: ESP32 DevKit (ESP32-WROOM)
+  RECEIVER TEST - ESP32 DevKit (ESP32-WROOM)
+  Tests every part of the receiver: I2C scan, OLED, red LED, buzzer,
+  power button (GPIO5), page button (GPIO12) and WiFi.
 
-  Wiring:
-   LCD (I2C): GND = GND, VCC = 5V/VIN (or 3V3), SDA = GPIO21, SCL = GPIO22
+  Wiring (same as the main code):
+   OLED SSD1306: GND = GND, VDD/VCC = 3V3, SDA = GPIO21, SCK/SCL = GPIO22
    Power button = GPIO5 to GND
    Page button  = GPIO12 to GND
-   Passive buzzer + = GPIO25, - = GND
-   Red LED + = GPIO26, LED - -> resistor -> GND
+   Passive buzzer + = GPIO13, - = GND
+   Red LED + = GPIO26, - -> resistor -> GND
 
-  What it does:
-   1. Scans the I2C bus (results on the Serial Monitor, 115200)
-   2. Shows "Hello! LCD works" on the screen
-   3. Self test: LED on, two beeps, backlight blink
-   4. Loop:
-       line 1: Hello + seconds counter
-       line 2: live state of the power button and the page button
-       hold the power button = red LED on
-       hold the page button  = buzzer sounds
+  Libraries: Adafruit GFX, Adafruit SSD1306
+
+  What you should see:
+   - at start: OLED text, the screen flashes (inverts) twice, LED on for 1 s, buzzer beeps for 1 s
+   - Serial Monitor (115200) lists the I2C devices (0x3C or 0x3D = OLED)
+   - hold the POWER button -> red LED turns on
+   - hold the PAGE button  -> buzzer beeps
+   - the OLED shows the button states and the WiFi status
 */
 
 #include <Arduino.h>
 #include <Wire.h>
-#include <LiquidCrystal_I2C.h>
+#include <WiFi.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
 
 #define PIN_SDA 21
 #define PIN_SCL 22
-#define PIN_BTN 5
-#define PIN_PAGE 12
-#define PIN_BUZZER 25
+#define PIN_BTN 5   // power button
+#define PIN_PAGE 12 // page button
+#define PIN_BUZZER 13
 #define PIN_LED_R 26
 
-LiquidCrystal_I2C *lcd = nullptr;
+const char *WIFI_SSID = "uu";
+const char *WIFI_PASS = "12345678";
 
-// write one line, padded to 16 characters
-void lcdLine(uint8_t row, const char *text)
-{
-  char buf[17];
-  snprintf(buf, sizeof(buf), "%-16.16s", text);
-  lcd->setCursor(0, row);
-  lcd->print(buf);
-}
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+bool oledOk = false;
+uint8_t oledAddr = 0;
+uint32_t lastDraw = 0;
 
-// scan the I2C bus, return the first device address found
-uint8_t scanI2C()
+void i2cScan()
 {
-  uint8_t first = 0;
-  Serial.println("Scanning I2C bus...");
+  Serial.println("--- I2C scan ---");
+  int found = 0;
   for (uint8_t a = 1; a < 127; a++)
   {
     Wire.beginTransmission(a);
     if (Wire.endTransmission() == 0)
     {
-      Serial.printf("  device found at 0x%02X\n", a);
-      if (!first)
-        first = a;
+      Serial.printf("device found at 0x%02X", a);
+      if (a == 0x3C || a == 0x3D)
+      {
+        Serial.print("  (OLED)");
+        if (!oledAddr)
+          oledAddr = a;
+      }
+      Serial.println();
+      found++;
     }
   }
-  if (!first)
-  {
-    Serial.println("  No I2C device found! Check SDA, SCL, VCC and GND.");
-    first = 0x27;
-  }
-  return first;
+  if (!found)
+    Serial.println("no I2C devices found, check SDA / SCL / power");
+}
+
+void msg(const char *a, const char *b = "")
+{
+  if (!oledOk)
+    return;
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 0);
+  display.println("RECEIVER TEST");
+  display.setCursor(0, 20);
+  display.println(a);
+  display.setCursor(0, 32);
+  display.println(b);
+  display.display();
 }
 
 void setup()
 {
   Serial.begin(115200);
   delay(500);
-  Serial.println("\n=== Combined hardware test ===");
+  Serial.println("=== RECEIVER TEST ===");
 
-  pinMode(PIN_BTN, INPUT_PULLUP);
-  pinMode(PIN_PAGE, INPUT_PULLUP);
   pinMode(PIN_LED_R, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
+  pinMode(PIN_BTN, INPUT_PULLUP);
+  pinMode(PIN_PAGE, INPUT_PULLUP);
   digitalWrite(PIN_LED_R, LOW);
   digitalWrite(PIN_BUZZER, LOW);
 
   Wire.begin(PIN_SDA, PIN_SCL);
-  uint8_t addr = scanI2C();
-  Serial.printf("Using LCD address 0x%02X\n", addr);
+  Wire.setClock(400000);
+  i2cScan();
 
-  lcd = new LiquidCrystal_I2C(addr, 16, 2);
-  lcd->init();
-  lcd->backlight();
-  lcd->clear();
+  if (!oledAddr)
+  {
+    Serial.println("OLED: NOT FOUND, trying 0x3C anyway");
+    oledAddr = 0x3C;
+  }
+  oledOk = display.begin(SSD1306_SWITCHCAPVCC, oledAddr);
+  Serial.println(oledOk ? "OLED: OK" : "OLED: init failed");
+  msg("OLED OK");
+  delay(1000);
 
-  // --- show something on the screen ---
-  lcdLine(0, "Hello!");
-  lcdLine(1, "LCD works :)");
-  Serial.println("Text shown on the LCD");
-  delay(1500);
+  // screen flash test (this is how the alert flashes the screen)
+  Serial.println("Screen flash test: inverting twice");
+  for (int i = 0; i < 2; i++)
+  {
+    display.invertDisplay(true);
+    delay(300);
+    display.invertDisplay(false);
+    delay(300);
+  }
 
-  // --- self test ---
-  lcdLine(0, "Testing LED...");
-  lcdLine(1, "");
-  Serial.println("LED on");
+  // LED test
+  Serial.println("LED test: on for 1 s");
+  msg("LED on...");
   digitalWrite(PIN_LED_R, HIGH);
   delay(1000);
   digitalWrite(PIN_LED_R, LOW);
 
-  lcdLine(0, "Testing buzzer..");
-  Serial.println("Buzzer beep");
+  // buzzer test
+  Serial.println("Buzzer test: beeping for 1 s");
+  msg("Buzzer beeps...");
   tone(PIN_BUZZER, 2500);
-  delay(400);
-  noTone(PIN_BUZZER);
-  delay(200);
-  tone(PIN_BUZZER, 1500);
-  delay(400);
+  delay(1000);
   noTone(PIN_BUZZER);
 
-  lcdLine(0, "Backlight blink");
-  Serial.println("Backlight blink");
-  for (int i = 0; i < 3; i++)
-  {
-    lcd->noBacklight();
-    delay(250);
-    lcd->backlight();
-    delay(250);
-  }
-
-  lcd->clear();
-  Serial.println("Self test done. Press the buttons now.");
+  // WiFi (does not block)
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  Serial.printf("WiFi: connecting to %s\n", WIFI_SSID);
 }
 
 void loop()
 {
-  static bool lastPower = false;
-  static bool lastPage = false;
-  static bool buzzing = false;
-  static uint32_t lastDraw = 0;
+  bool pwrDown = digitalRead(PIN_BTN) == LOW;
+  bool pageDown = digitalRead(PIN_PAGE) == LOW;
 
-  bool power = digitalRead(PIN_BTN) == LOW;
-  bool page = digitalRead(PIN_PAGE) == LOW;
-
-  // LED follows the power button
-  digitalWrite(PIN_LED_R, power ? HIGH : LOW);
-
-  // buzzer follows the page button
-  if (page && !buzzing)
-  {
+  // power button lights the LED, page button beeps the buzzer
+  digitalWrite(PIN_LED_R, pwrDown ? HIGH : LOW);
+  if (pageDown)
     tone(PIN_BUZZER, 2500);
-    buzzing = true;
-  }
-  else if (!page && buzzing)
-  {
+  else
     noTone(PIN_BUZZER);
-    buzzing = false;
-  }
 
-  // print changes on the Serial Monitor
-  if (power != lastPower)
-  {
-    Serial.printf("Power button (GPIO%d): %s\n", PIN_BTN, power ? "PRESSED" : "released");
-    lastPower = power;
-  }
-  if (page != lastPage)
-  {
-    Serial.printf("Page button (GPIO%d): %s\n", PIN_PAGE, page ? "PRESSED" : "released");
-    lastPage = page;
-  }
-
-  // update the LCD
-  if (millis() - lastDraw >= 100)
+  if (millis() - lastDraw >= 200)
   {
     lastDraw = millis();
-    char l1[24], l2[24];
-    snprintf(l1, sizeof(l1), "Hello!  t=%lus", (unsigned long)(millis() / 1000));
-    snprintf(l2, sizeof(l2), "Pwr:%s Page:%s", power ? "ON " : "-- ", page ? "ON" : "--");
-    lcdLine(0, l1);
-    lcdLine(1, l2);
+    bool wifiOk = WiFi.status() == WL_CONNECTED;
+
+    if (oledOk)
+    {
+      display.clearDisplay();
+      display.setTextSize(1);
+      display.setTextColor(SSD1306_WHITE);
+      display.setCursor(0, 0);
+      display.println("RECEIVER TEST");
+      display.setCursor(0, 16);
+      display.printf("PWR button:  %s", pwrDown ? "DOWN" : "up");
+      display.setCursor(0, 28);
+      display.printf("PAGE button: %s", pageDown ? "DOWN" : "up");
+      display.setCursor(0, 44);
+      if (wifiOk)
+        display.printf("WiFi OK  ch %d", WiFi.channel());
+      else
+        display.print("WiFi: --");
+      display.display();
+    }
+
+    static uint32_t lastSerial = 0;
+    if (millis() - lastSerial >= 1000)
+    {
+      lastSerial = millis();
+      Serial.printf("pwr=%d page=%d wifi=%d\n", pwrDown, pageDown, wifiOk);
+    }
   }
 }
