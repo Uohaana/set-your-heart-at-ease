@@ -12,7 +12,7 @@ The device collects vital information from the user (sender) and displays it in 
 - Sends the information to a receiver device, which displays it on its screen.
 - Sends the information to a server, which uploads it to a website for the user to view.
 
-<img width="960" height="720" alt="How it works" src="github.com/Uohaana/set-your-heart-at-ease/blob/main/pics/poster/how-it-workss.png"/>
+<img width="960" height="720" alt="How it works" src="github.com/Uohaana/set-your-heart-at-ease/blob/main/pics/poster/how-it-workss.png" />
 
 ## How did I make this project?
 
