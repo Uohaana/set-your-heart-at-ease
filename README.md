@@ -41,10 +41,10 @@ I used:
 You can try it by building it yourself using these diagrams:
 
 ### Sender diagram
-<img width="960" height="720" alt="Sender diagram" src="github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/sender%20c3%20super%20mini/diagram_sender_c3_dark.png" />
+<img width="960" height="720" alt="Sender diagram" src="https://raw.githubusercontent.com/Uohaana/set-your-heart-at-ease/main/now%20(code%20and%20design)/sender%20c3%20super%20mini/diagram_sender_c3_dark.png" />
 
 ### Receiver diagram
-<img width="960" height="720" alt="Receiver diagram" src="github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/reciver%20c3%20auper%20mini/diagram_receiver_c3_dark.png" />
+<img width="960" height="720" alt="Receiver diagram" src="https://raw.githubusercontent.com/Uohaana/set-your-heart-at-ease/main/now%20(code%20and%20design)/reciver%20c3%20auper%20mini/diagram_receiver_c3_dark.png" />
 
 ### Code
 You can also program the device using these code files:
