@@ -15,7 +15,7 @@ I researched how to connect all the parts:
 I researched how to connect the :
 - 1 × MAX30102 sensor
 
-##30/11/2026 (1 hour)
+## 30/11/2026 (1 hour)
 I researched how to connect the :
 - 2 × 2-pin push buttons
 - 2 × passive buzzers
