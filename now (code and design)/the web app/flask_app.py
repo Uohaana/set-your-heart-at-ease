@@ -1,11 +1,11 @@
 """
 Heart bracelet website  (school project, NOT a medical device)
 
-Put this file on PythonAnywhere as  /home/uu3mk/mysite/flask_app.py
+Put this file on PythonAnywhere as  /home/uu1nashat/mysite/flask_app.py
 and press the green "Reload" button on the Web tab.
 
   - The ESP32 sends data to      POST /api/data
-  - You open the page            https://uu3mk.pythonanywhere.com
+  - You open the page            https://uu1nashat.pythonanywhere.com
     and type the 4-number code (1111) to see the live heart data.
 """
 
@@ -28,7 +28,7 @@ ALLOWED_CODES = {"1111"}
 DEVICE_KEY = "k7Q2xM9pTz4Wn8Rb"
 
 KEEP_ROWS = 7200  # readings we remember per device (2 per second = 1 hour)
-ONLINE_SECONDS = 5  # no data for 5 s = device shows "offline"
+ONLINE_SECONDS = 8  # no data for 8 s = device shows "offline"
 PRUNE_EVERY = 100  # clean old rows only once every 100 uploads (saves time)
 _inserts = 0
 
@@ -156,26 +156,31 @@ PAGE_HOME = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heart bracelet</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --paper:#F2F5F3; --ink:#15231E; --soft:#5C6E67; --pulse:#D7263D; --line:#CBD5D0; }
+  :root { --paper:#FBF3F3; --card:#FFFFFF; --ink:#14213D; --soft:#5B6580; --pulse:#D61F45;
+          --ok:#0B7A55; --line:#E9C9CE; --grid:rgba(214,31,69,.10); }
   @media (prefers-color-scheme: dark) {
-    :root { --paper:#0F1916; --ink:#E8F0EC; --soft:#8FA39B; --pulse:#FF5468; --line:#26372F; }
+    :root { --paper:#08131F; --card:#0E1E2E; --ink:#EAF4FF; --soft:#8EA6BD; --pulse:#FF5C7A;
+            --ok:#46E0A0; --line:#1E3850; --grid:rgba(90,170,230,.12); }
   }
-  * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px;
-         background:var(--paper); color:var(--ink);
-         font-family:"Sora", system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { width:100%; max-width:420px; }
-  h1 { font-size:2rem; line-height:1.15; margin:0 0 8px; }
-  p { color:var(--soft); margin:0 0 28px; line-height:1.5; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--ink); font-family:"Sora", system-ui, sans-serif; background-color:var(--paper);
+         background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+         background-size:22px 22px; }
+
+  body { min-height:100vh; display:grid; place-items:center; padding:20px; }
+  main { width:100%; max-width:420px; background:var(--card); border:1px solid var(--line);
+         border-top:6px solid var(--pulse); border-radius:18px; padding:32px 26px;
+         box-shadow:0 18px 50px rgba(20,33,61,.14); }
+  h1 { font-size:2.1rem; font-weight:800; margin:0 0 10px; }
+  p { color:var(--soft); line-height:1.6; margin:0 0 26px; }
   label { display:block; font-weight:600; margin-bottom:8px; }
-  input { width:100%; font:inherit; font-size:2.4rem; letter-spacing:.5em; text-align:center;
-          padding:14px 8px; border:2px solid var(--line); border-radius:14px;
-          background:transparent; color:var(--ink); }
-  input:focus { outline:3px solid var(--pulse); border-color:var(--pulse); }
-  button { width:100%; margin-top:16px; font:inherit; font-weight:700; font-size:1.05rem;
-           padding:14px; border:0; border-radius:14px; background:var(--pulse); color:#fff; cursor:pointer; }
-  button:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+  input { width:100%; font:inherit; font-size:2.4rem; font-weight:700; letter-spacing:.4em; text-align:center;
+          padding:12px 0 12px .4em; border:2px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink); }
+  button { width:100%; margin-top:16px; padding:15px; font:inherit; font-weight:700; border:0; border-radius:40px;
+           background:var(--pulse); color:#fff; cursor:pointer; }
+  input:focus-visible, button:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
   #err { color:var(--pulse); min-height:1.4em; margin-top:12px; font-weight:600; }
 </style></head>
 <body><main>
@@ -204,39 +209,52 @@ PAGE_DEVICE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Heart bracelet __CODE__</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --paper:#F2F5F3; --card:#FFFFFF; --ink:#15231E; --soft:#5C6E67; --pulse:#D7263D;
-          --ok:#0F7B5F; --warn:#B45309; --line:#CBD5D0; }
+  :root { --paper:#FBF3F3; --card:#FFFFFF; --ink:#14213D; --soft:#5B6580; --pulse:#D61F45;
+          --ok:#0B7A55; --line:#E9C9CE; --grid:rgba(214,31,69,.10); }
   @media (prefers-color-scheme: dark) {
-    :root { --paper:#0F1916; --card:#16241F; --ink:#E8F0EC; --soft:#8FA39B; --pulse:#FF5468;
-            --ok:#3DDC97; --warn:#F5A524; --line:#26372F; }
+    :root { --paper:#08131F; --card:#0E1E2E; --ink:#EAF4FF; --soft:#8EA6BD; --pulse:#FF5C7A;
+            --ok:#46E0A0; --line:#1E3850; --grid:rgba(90,170,230,.12); }
   }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:20px; background:var(--paper); color:var(--ink);
-         font-family:"Sora", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--ink); font-family:"Sora", system-ui, sans-serif; background-color:var(--paper);
+         background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+         background-size:22px 22px; }
+
+  body { padding:20px 14px; }
   main { max-width:760px; margin:0 auto; }
   header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
   header a { color:var(--soft); }
-  .status { font-weight:700; }
+  .status { display:inline-block; padding:4px 12px; border-radius:30px; border:1.5px solid currentColor; font-size:.8rem; font-weight:700; }
   .status.on { color:var(--ok); } .status.off { color:var(--soft); }
-  .hero { display:flex; align-items:baseline; gap:12px; margin:18px 0 6px; }
-  #bpm { font-size:clamp(4.5rem, 22vw, 8rem); font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+  .hero { display:flex; justify-content:center; align-items:baseline; gap:12px; margin:18px 0 10px; padding:28px 12px;
+          background:var(--card); border:1px solid var(--line); border-radius:24px; box-shadow:0 14px 40px rgba(20,33,61,.10); }
+  #bpm { font-size:clamp(4.5rem, 22vw, 8.5rem); font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
   #bpm.beat { color:var(--pulse); }
-  .unit { font-size:1.4rem; font-weight:700; color:var(--soft); }
-  #banner { min-height:1.6em; font-weight:700; color:var(--pulse); margin-bottom:12px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .unit { font-size:1.3rem; font-weight:700; color:var(--soft); }
+  .heart { align-self:center; font-size:3rem; color:var(--line); }
+  #bpm.beat ~ .heart { color:var(--pulse); animation:thump var(--beat, 1s) infinite; }
+  @keyframes thump { 15% { transform:scale(1.3); } 35% { transform:scale(1); } }
+  @media (prefers-reduced-motion: reduce) { #bpm.beat ~ .heart { animation:none; } }
+  #banner { min-height:1.6em; text-align:center; font-weight:700; color:var(--pulse); margin-bottom:10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--pulse); border-radius:10px; padding:14px; }
   .card h2 { font-size:.85rem; font-weight:600; color:var(--soft); margin:0 0 6px; }
-  .card .v { font-size:1.6rem; font-weight:700; font-variant-numeric:tabular-nums; }
-  .card .n { font-size:.8rem; color:var(--soft); margin-top:4px; }
-  canvas { width:100%; height:200px; display:block; margin-top:18px; background:var(--card);
-           border:1px solid var(--line); border-radius:14px; }
-  h3 { margin:22px 0 8px; font-size:1rem; }
-  .tablewrap { overflow-x:auto; }
-  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.9rem; }
-  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .card .v { font-size:1.6rem; font-weight:800; font-variant-numeric:tabular-nums; }
+  .card .n { font-size:.75rem; color:var(--soft); margin-top:4px; }
+  canvas { width:100%; height:220px; display:block; margin-top:16px; border:1px solid var(--line); border-radius:14px;
+           background-color:var(--card);
+           background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+           background-size:22px 22px; }
+  h3 { margin:24px 0 8px; font-size:1.05rem; }
+  .tablewrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+  table { width:100%; border-collapse:collapse; font-size:.88rem; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
   th { color:var(--soft); font-weight:600; }
-  footer { color:var(--soft); font-size:.8rem; margin:22px 0 8px; }
+  tbody tr:nth-child(even) { background:var(--grid); }
+  footer { text-align:center; color:var(--soft); font-size:.8rem; margin:22px 0 8px; }
+  body.nospo2 .cSpo2 { display:none; }
 </style></head>
 <body><main>
   <header>
@@ -244,14 +262,14 @@ PAGE_DEVICE = """<!doctype html>
     <a href="/">Use another code</a>
   </header>
 
-  <div class="hero"><span id="bpm">--</span><span class="unit">BPM</span></div>
+  <div class="hero"><span id="bpm">--</span><span class="unit">BPM</span><span class="heart" aria-hidden="true">&#9829;&#65038;</span></div>
   <div id="banner"></div>
 
   <div class="grid">
     <div class="card"><h2>Heart rhythm</h2><div class="v" id="rhythm">--</div><div class="n">regular or irregular</div></div>
     <div class="card"><h2>HRV</h2><div class="v" id="hrv">--</div><div class="n">how much the beat gap changes</div></div>
     <div class="card"><h2>Beat gap</h2><div class="v" id="ibi">--</div><div class="n">time between two beats</div></div>
-    <div class="card"><h2>SpO2</h2><div class="v" id="spo2">--</div><div class="n">oxygen in the blood</div></div>
+    <div class="card cSpo2"><h2>SpO2</h2><div class="v" id="spo2">--</div><div class="n">oxygen in the blood</div></div>
     <div class="card"><h2>Signal quality</h2><div class="v" id="quality">--</div><div class="n">how clean the signal is</div></div>
   </div>
 
@@ -260,7 +278,7 @@ PAGE_DEVICE = """<!doctype html>
   <h3>Last readings</h3>
   <div class="tablewrap">
     <table>
-      <thead><tr><th>Time</th><th>BPM</th><th>Rhythm</th><th>HRV</th><th>Beat gap</th><th>SpO2</th><th>Quality</th></tr></thead>
+      <thead><tr><th>Time</th><th>BPM</th><th>Rhythm</th><th>HRV</th><th>Beat gap</th><th class="cSpo2">SpO2</th><th>Quality</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
@@ -316,12 +334,14 @@ async function refresh() {
     st.textContent = d.online ? "online" : (last ? "offline" : "no data yet");
     st.className = "status " + (d.online ? "on" : "off");
 
+    document.body.classList.toggle("nospo2", !rows.some(r => r.spo2 > 0));
     if (!last) return;
     const live = d.online && last.valid;
     $("bpm").textContent = live ? last.bpm : "--";
     $("bpm").classList.toggle("beat", live);
+    if (live) document.documentElement.style.setProperty("--beat", (60 / last.bpm).toFixed(1) + "s");
     $("banner").textContent = !d.online ? "The bracelet is not sending data."
-      : !last.valid ? "Put a finger on the sensor and hold still."
+      : !last.valid ? "Please put your finger on the sensor and hold still."
       : last.alert ? (last.bpm < 55 ? "Heart rate is LOW" : "Heart rate is HIGH")
       : (last.spo2 > 0 && last.spo2 < 90) ? "SpO2 is LOW" : "";
 
@@ -334,7 +354,7 @@ async function refresh() {
     $("rows").innerHTML = rows.slice(-20).reverse().map(r =>
       "<tr><td>" + clock(r.ts) + "</td><td>" + (r.valid ? r.bpm : "--") + "</td><td>" +
       (r.valid ? RHYTHM[r.rhythm] : "--") + "</td><td>" + (r.valid ? fmt(r.hrv, " ms") : "--") + "</td><td>" +
-      (r.valid ? fmt(r.ibi, " ms") : "--") + "</td><td>" + (r.spo2 > 0 ? r.spo2 + " %" : "--") + "</td><td>" +
+      (r.valid ? fmt(r.ibi, " ms") : "--") + "</td><td class='cSpo2'>" + (r.spo2 > 0 ? r.spo2 + " %" : "--") + "</td><td>" +
       (r.valid ? r.quality + " %" : "--") + "</td></tr>").join("");
 
     drawChart(rows);
