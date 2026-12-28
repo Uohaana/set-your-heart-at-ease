@@ -12,7 +12,7 @@ The device collects vital information from the user (sender) and displays it in 
 - Sends the information to a receiver device, which displays it on its screen.
 - Sends the information to a server, which uploads it to a website for the user to view.
 
-<img width="960" height="720" alt="How it works" src="https://raw.githubusercontent.com/Uohaana/set-your-heart-at-ease/main/pics/pics/how-it-workss.png" />
+<img width="960" height="520" alt="How it works" src="https://raw.githubusercontent.com/Uohaana/set-your-heart-at-ease/main/pics/pics/how-it-workss.png" />
 
 ## How did I make this project?
 
@@ -64,7 +64,8 @@ https://github.com/user-attachments/assets/b4c2fae4-28ce-4419-921d-389ee8449152
 
 
 ### Found a bug?
-If you find a bug, contact me at [yohananashaat@gmail.com](mailto:yohananashaat@gmail.com).
+If you find a bug, contact me at [yohananashaat@gmail.com](mailto:yohananashaat@gmail.com) or 
+Check out [my portfolio](https://uu-portfolio.vercel.app) for more details.
 
 ### Note
 The website code is `1111` and also in the sender and the receiver code the wifi is uu and the password is 12345678 you nead to change it if you want it to work with your own wifi.
