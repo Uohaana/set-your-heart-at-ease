@@ -8,7 +8,7 @@
    - shows the readings as soon as a few beats are counted
    - the page button (GPIO5) changes the second value on the screen (page 8 = rhythm graph)
    - joins the WiFi called "uu" and sends all values to the website every 0.5 s
-   - sends the BPM and the rhythm to the receiver bracelet over ESP-NOW at the same time
+   - sends the BPM and the rhythm to the receiver bracelet over ESP-NOW AT THE SAME TIME
      (ESP-NOW and WiFi share one radio, so both always use the router's WiFi channel;
       the channel is shown on the OLED bottom line as "CH n" and printed on the Serial Monitor)
    - BPM under 55 or over 120: red LED + buzzer
@@ -75,7 +75,7 @@ const char *WIFI_PASS = "12345678";
 // website
 const char *SITE_URL = "https://uu1nashat.pythonanywhere.com/api/data";
 const char *DEVICE_ID = "1111";
-const char *DEVICE_KEY = "k7Q2xM9pTz4Wn8Rb"; // must match the key in flask_app.py
+const char *DEVICE_KEY = "k7Q2xM9pTz4Wn8Rb"; // must be the SAME in flask_app.py
 #define UPLOAD_MS 500
 volatile bool siteOk = false;
 
@@ -198,7 +198,7 @@ static inline float clampf(float v, float lo, float hi)
 #define NO_BEAT_MS 3500
 #define IV_KEEP 8
 #define HRV_KEEP 20
-#define IV_HIST 32 // beat gaps kept for the rhythm graph (page 8)
+#define IV_HIST 32   // beat gaps kept for the rhythm graph (page 8)
 #define HRV_NEEDED 4 // gaps needed before showing HRV and rhythm
 #define RHYTHM_IRREG 0.20f
 
@@ -1424,7 +1424,7 @@ void powerOnCheck()
 // =====================================================
 //  WiFi
 //
-//  WiFi and ESP-NOW share one radio, so they must use the same channel.
+//  WiFi and ESP-NOW use ONE radio, so they must be on the SAME channel.
 //  When the sender is connected to the router, that channel is the router's channel.
 //  The sender remembers it (routerCh) and never hops away from it, so the link to the
 //  receiver and the upload to the website work at the same time.
