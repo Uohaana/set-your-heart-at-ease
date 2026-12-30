@@ -1,6 +1,6 @@
 /*
   Heart rate bracelet - sender side
-  Board: ESP32-S3 N16R8, SSD1306 OLED (128x64, I2C), MAX30102 pulse sensor
+  Board: ESP32-C3 Super Mini, SSD1306 OLED (128x64, I2C), MAX30102 pulse sensor
 
   What it does:
    - reads the pulse sensor and works out: heart rate (BPM), rhythm, HRV, beat gap and signal quality
@@ -13,15 +13,18 @@
       the channel is shown on the OLED bottom line as "CH n" and printed on the Serial Monitor)
    - BPM under 55 or over 120: red LED + buzzer
 
-  Wiring (ESP32-S3):
-   OLED:         VDD = 3V3, GND = GND, SDA = GPIO4, SCK = GPIO6
-   MAX30102:     VIN = 3V3, GND = GND, SDA = GPIO4, SCL = GPIO6  (USE_MAX30102 = 1)
+  Wiring (ESP32-C3 Super Mini):
+   OLED:         VDD = 3V3, GND = GND, SDA = GPIO8, SCK = GPIO9
+   MAX30102:     VIN = 3V3, GND = GND, SDA = GPIO8, SCL = GPIO9  (USE_MAX30102 = 1)
      or analog pulse sensor: - = GND, + = 3V3, S = GPIO3         (USE_MAX30102 = 0)
-   Passive buzzer + = GPIO13, - = GND
-   Red LED + = GPIO10, LED - -> resistor -> GND
-   Power switch + = GPIO12, - = GND
-   Page button  + = GPIO5,  - = GND
-   Battery: LiPo -> TP4056, TP4056 OUT+ -> 5V pin, OUT- -> GND
+   Passive buzzer + = GPIO1, - = GND
+   Red LED + = GPIO2, LED - -> resistor -> GND
+   Power button: GPIO4 and GND
+   Page button:  GPIO5 and GND
+   Battery: LiPo -> TP4056 B+ / B-, TP4056 OUT+ -> 5V pin, OUT- -> GND
+   !! Disconnect the battery from the 5V pin before plugging USB into the ESP32 !!
+
+  PlatformIO: put this file in src/ and platformio.ini in the project folder
 
   Note: this is a school project sensor, the values are NOT medical measurements.
   The analog pulse sensor can not measure SpO2, so it sends spo2 = 0 (website shows "--").
@@ -41,7 +44,6 @@
 #include <esp_wifi.h>
 #include <esp_sleep.h>
 #include <driver/gpio.h>
-#include <driver/rtc_io.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <freertos/semphr.h>
@@ -51,12 +53,12 @@
 #endif
 
 // pins
-#define PIN_SDA 4
-#define PIN_SCL 6
+#define PIN_SDA 8
+#define PIN_SCL 9
 #define PIN_PULSE 3
-#define PIN_BUZZER 13
-#define PIN_LED_R 10
-#define PIN_BTN 12 // power button (RTC pin, can wake from deep sleep)
+#define PIN_BUZZER 1
+#define PIN_LED_R 2
+#define PIN_BTN 4  // power button (GPIO0-5 can wake the C3 from deep sleep)
 #define PIN_PAGE 5 // page button
 
 // alert settings
@@ -1358,9 +1360,11 @@ void sleepNow()
   gpio_hold_en((gpio_num_t)PIN_BUZZER);
   gpio_deep_sleep_hold_en();
 
-  esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_BTN, 0);
-  rtc_gpio_pulldown_dis((gpio_num_t)PIN_BTN);
-  rtc_gpio_pullup_en((gpio_num_t)PIN_BTN);
+  // ESP32-C3: wake up when the power button pulls GPIO4 to GND
+  pinMode(PIN_BTN, INPUT_PULLUP);
+  gpio_pulldown_dis((gpio_num_t)PIN_BTN);
+  gpio_pullup_en((gpio_num_t)PIN_BTN);
+  esp_deep_sleep_enable_gpio_wakeup(1ULL << PIN_BTN, ESP_GPIO_WAKEUP_GPIO_LOW);
 
   esp_deep_sleep_start();
 }
@@ -1406,10 +1410,9 @@ void powerOnCheck()
   gpio_deep_sleep_hold_dis();
   gpio_hold_dis((gpio_num_t)PIN_LED_R);
   gpio_hold_dis((gpio_num_t)PIN_BUZZER);
-  rtc_gpio_deinit((gpio_num_t)PIN_BTN);
   pinMode(PIN_BTN, INPUT_PULLUP);
 
-  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0)
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_GPIO)
   {
     uint32_t t = millis();
     while (btnDown() && millis() - t < DEBOUNCE_MS)
@@ -1433,6 +1436,8 @@ void wifiBegin()
 {
   // with a known channel the search only looks there (short, does not disturb ESP-NOW)
   WiFi.begin(WIFI_SSID, WIFI_PASS, (int32_t)routerCh);
+  // many C3 Super Mini boards only connect reliably with lower transmit power
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
   wifiConnecting = true;
   wifiStart = millis();
   wifiLastTry = wifiStart;
@@ -1480,7 +1485,7 @@ void wifiService()
 
 // =====================================================
 //  Website upload: every field flask_app.py accepts
-//  (own task on core 0, so a slow website never delays the receiver link)
+//  (own task, so a slow website never delays the receiver link)
 // =====================================================
 void uploadTask(void *arg)
 {
@@ -1721,7 +1726,7 @@ void setup()
   if (!wifiOk)
     esp_wifi_set_channel(channel, WIFI_SECOND_CHAN_NONE);
 
-  // the website upload runs on core 0, the sensor and the receiver link on core 1
+  // the C3 has one core: the upload task has low priority, the sensor task has high priority
   xTaskCreatePinnedToCore(uploadTask, "upload", 16384, NULL, 1, NULL, 0);
 
   Serial.print("Sender MAC: ");
@@ -1768,4 +1773,6 @@ void loop()
     drawScreen();
     lastDraw = millis();
   }
+
+  delay(2); // one core only: give the other tasks time to run
 }
