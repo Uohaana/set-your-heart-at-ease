@@ -64,9 +64,15 @@ https://github.com/user-attachments/assets/b4c2fae4-28ce-4419-921d-389ee8449152
 ### ai declaration
 i used some ai (claude) to write the parts of the code that i did not know how to make it and for a little debugging
 
+### how to setup
+1. you make the sender and reciver devices from the diagrams in diagram sections
+2. then you upload the codes to the two devices from [Sender code](https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/sender%20c3%20super%20mini/main_sender_C3_super_mini.cpp)  and [Receiver code](https://github.com/Uohaana/set-your-heart-at-ease/blob/main/now%20(code%20and%20design)/reciver%20c3%20auper%20mini/main.cpp) and change the wifi name and passsword in the code from (ssid:uu , password:12345678) to your home wifi ssid and password.
+3. do not change the website device code
+4. activate the two devices on the same wifi and the wifi network must have connection to the internet to connect with the website  
+
 ### Found a bug?
 If you find a bug, contact me at [yohananashaat@gmail.com](mailto:yohananashaat@gmail.com) or 
 Check out [my portfolio](https://uu-portfolio.vercel.app) for more details.
 
 ### Note
-The website code is `1111` and also in the sender and the receiver code the wifi is uu and the password is 12345678 you nead to change it if you want it to work with your own wifi.
+The website  device code is `1111` and also in the sender and the receiver code the wifi is uu and the password is 12345678 you nead to change it if you want it to work with your own wifi.
