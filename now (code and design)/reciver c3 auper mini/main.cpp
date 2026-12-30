@@ -1,25 +1,29 @@
 /*
   Heart rate bracelet - receiver side
-  Board: ESP32-C3 Super Mini, 16x2 LCD with I2C adapter, 2 buttons, red LED, buzzer
+  Board: ESP32-C3 Super Mini, SSD1306 128x64 I2C OLED, 2 buttons, red LED, buzzer
 
   What it does:
    - listens for the sender bracelet over ESP-NOW and answers it, so the sender knows
      the receiver is there
-   - top line of the LCD: the heart rate the sender measures
+   - big number in the middle: the heart rate the sender measures
    - bottom line: min/max, average, or link status (change with the page button)
-   - if the BPM is under 55 or over 120: red LED, beeping buzzer and flashing backlight
+   - if the BPM is under 55 or over 120: red LED, beeping buzzer and flashing screen
    - also joins the WiFi called "uu" (the same one as the sender), so both bracelets
      are on the same radio channel and ESP-NOW works
    - power button: press once = off, press again = on
 
   Wiring:
-   LCD (I2C adapter): GND = GND, VCC = 3V3, SDA = GPIO8, SCL = GPIO9  (same pins as the sender)
+   OLED (I2C): GND = GND, VCC = 3V3, SDA = GPIO8, SCL = GPIO9
    Power button = GPIO4 to GND
    Page button  = GPIO5 to GND
    Passive buzzer + = GPIO1, - = GND
    Red LED + = GPIO2, LED - -> resistor -> GND
 
-  Libraries: LiquidCrystal_I2C
+  Libraries: Adafruit SSD1306, Adafruit GFX Library
+  platformio.ini:
+    lib_deps =
+      adafruit/Adafruit SSD1306
+      adafruit/Adafruit GFX Library
   PlatformIO board: lolin_c3_mini  (or esp32-c3-devkitm-1)
 
   Note: this is a school project sensor, the values are NOT medical measurements.
@@ -32,7 +36,8 @@
 #include <esp_wifi.h>
 #include <esp_sleep.h>
 #include <driver/gpio.h>
-#include <LiquidCrystal_I2C.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
 
 // pins
 #define PIN_SDA 8
@@ -75,7 +80,7 @@ typedef struct __attribute__((packed))
   uint8_t seq;
 } Packet;
 
-LiquidCrystal_I2C *lcd = nullptr; // created in setup(), after we find its address
+Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 
 // wifi state
 bool wifiOk = false;
@@ -105,35 +110,37 @@ bool linked()
 }
 
 // =====================================================
-//  LCD
+//  OLED
 // =====================================================
-// most I2C adapters use address 0x27, some use 0x3F
-uint8_t findLcd()
+// most OLEDs use address 0x3C, some use 0x3D
+uint8_t findOled()
 {
-  const uint8_t addresses[] = {0x27, 0x3F};
+  const uint8_t addresses[] = {0x3C, 0x3D};
   for (uint8_t a : addresses)
   {
     Wire.beginTransmission(a);
     if (Wire.endTransmission() == 0)
       return a;
   }
-  Serial.println("LCD not found, check SDA / SCL / VCC / GND");
-  return 0x27;
+  Serial.println("OLED not found, check SDA / SCL / VCC / GND");
+  return 0x3C;
 }
 
-// write one line, padded to 16 characters (no clear(), so no flicker)
-void lcdLine(uint8_t row, const char *text)
+// print text in the middle of a row (size 1 letters are 6 pixels wide)
+void printCentered(const char *text, int y, uint8_t size)
 {
-  char buf[17];
-  snprintf(buf, sizeof(buf), "%-16.16s", text);
-  lcd->setCursor(0, row);
-  lcd->print(buf);
+  int x = (128 - (int)strlen(text) * 6 * size) / 2;
+  oled.setTextSize(size);
+  oled.setCursor(x > 0 ? x : 0, y);
+  oled.print(text);
 }
 
 void showMsg(const char *a, const char *b = "")
 {
-  lcdLine(0, a);
-  lcdLine(1, b);
+  oled.clearDisplay();
+  printCentered(a, 20, 1);
+  printCentered(b, 36, 1);
+  oled.display();
 }
 
 // =====================================================
@@ -368,35 +375,28 @@ void alertService()
 // =====================================================
 void drawScreen()
 {
-  // the backlight flashes while the alert is on
-  static bool lightOn = true;
-  bool wantLight = !(alertOn && (millis() / 500) % 2 == 0);
-  if (wantLight != lightOn)
-  {
-    if (wantLight)
-      lcd->backlight();
-    else
-      lcd->noBacklight();
-    lightOn = wantLight;
-  }
-
   char top[24];
+  char big[8] = "--";
   char bottom[24];
 
-  // top line: the heart rate
+  // top line and big number
   if (!linked())
-    snprintf(top, sizeof(top), "Looking sender..");
+    snprintf(top, sizeof(top), "Looking for sender");
   else if (!rxValid)
-    snprintf(top, sizeof(top), "Waiting finger");
-  else if (alertOn)
-    snprintf(top, sizeof(top), "%s %d BPM", rxBpm < BPM_LOW ? "LOW!" : "HIGH!", (int)rxBpm);
+    snprintf(top, sizeof(top), "Waiting for finger");
   else
-    snprintf(top, sizeof(top), "Heart: %d BPM", (int)rxBpm);
+  {
+    if (alertOn)
+      snprintf(top, sizeof(top), "%s", rxBpm < BPM_LOW ? "LOW!" : "HIGH!");
+    else
+      snprintf(top, sizeof(top), "Heart rate (BPM)");
+    snprintf(big, sizeof(big), "%d", (int)rxBpm);
+  }
 
   // bottom line: chosen with the page button
   if (page == 2)
   {
-    snprintf(bottom, sizeof(bottom), "TX:%s WiFi:%s", linked() ? "OK" : "--", wifiOk ? "OK" : "--");
+    snprintf(bottom, sizeof(bottom), "TX:%s  WiFi:%s", linked() ? "OK" : "--", wifiOk ? "OK" : "--");
   }
   else if (statCount == 0)
   {
@@ -404,15 +404,20 @@ void drawScreen()
   }
   else if (page == 0)
   {
-    snprintf(bottom, sizeof(bottom), "min %d max %d", statMin, statMax);
+    snprintf(bottom, sizeof(bottom), "min %d  max %d", statMin, statMax);
   }
   else
   {
     snprintf(bottom, sizeof(bottom), "avg %d  %us", (int)(statSum / statCount), (unsigned)statCount);
   }
 
-  lcdLine(0, top);
-  lcdLine(1, bottom);
+  oled.clearDisplay();
+  printCentered(top, 0, 1);
+  printCentered(big, 18, 4);
+  printCentered(bottom, 56, 1);
+  // the whole screen flashes while the alert is on
+  oled.invertDisplay(alertOn && (millis() / 500) % 2 == 0);
+  oled.display();
 }
 
 // =====================================================
@@ -474,14 +479,14 @@ void powerOff()
   buzzerSet(false);
   digitalWrite(PIN_LED_R, LOW);
 
-  lcd->backlight(); // an alert flash may have left it dark
+  oled.invertDisplay(false); // an alert flash may have left it inverted
   showMsg("Turning off...", "click to turn on");
   delay(600);
   waitRelease(); // if still held, it would wake up right away
 
-  lcd->clear();
-  lcd->noDisplay();
-  lcd->noBacklight();
+  oled.clearDisplay();
+  oled.display();
+  oled.ssd1306_command(SSD1306_DISPLAYOFF);
 
   esp_now_deinit();
   WiFi.disconnect(true);
@@ -534,9 +539,11 @@ void setup()
   digitalWrite(PIN_BUZZER, LOW);
 
   Wire.begin(PIN_SDA, PIN_SCL);
-  lcd = new LiquidCrystal_I2C(findLcd(), 16, 2);
-  lcd->init();
-  lcd->backlight();
+  // periphBegin = false: keep the pins we just set in Wire.begin
+  if (!oled.begin(SSD1306_SWITCHCAPVCC, findOled(), true, false))
+    Serial.println("OLED start failed");
+  oled.setTextColor(SSD1306_WHITE);
+  oled.setTextWrap(false);
   showMsg("Receiver", "starting...");
 
   // WiFi (wait up to 8 s)
