@@ -61,7 +61,8 @@ You can see a video of the two devices and the site working in here
 
 https://github.com/user-attachments/assets/b4c2fae4-28ce-4419-921d-389ee8449152
 
-
+### ai declaration
+i used some ai (claude) to write the parts of the code that i did not know how to make it and for a little debugging
 
 ### Found a bug?
 If you find a bug, contact me at [yohananashaat@gmail.com](mailto:yohananashaat@gmail.com) or 
